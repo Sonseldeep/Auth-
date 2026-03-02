@@ -1,0 +1,21 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Auth.Api", "Auth.Api\Auth.Api.csproj", "{D34B726D-6D29-4F2A-B96B-B57D47D5BA79}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{DB58B483-9DAD-4AB9-8FFD-0A26DB67596D}"
+	ProjectSection(SolutionItems) = preProject
+		compose.yaml = compose.yaml
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{D34B726D-6D29-4F2A-B96B-B57D47D5BA79}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D34B726D-6D29-4F2A-B96B-B57D47D5BA79}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D34B726D-6D29-4F2A-B96B-B57D47D5BA79}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D34B726D-6D29-4F2A-B96B-B57D47D5BA79}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
