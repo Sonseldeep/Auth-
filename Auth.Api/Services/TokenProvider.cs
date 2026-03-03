@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Auth.Api.DTOs.Auth;
 using Auth.Api.Shared;
@@ -43,8 +44,9 @@ public sealed class TokenProvider(IOptions<JwtAuthOptions> options)
         return accessToken;
     }
 
-    private string GenerateRefreshToken()
+    private static  string GenerateRefreshToken()
     {
-        return string.Empty;
+        var randomBytes = RandomNumberGenerator.GetBytes(32);
+        return Convert.ToBase64String(randomBytes);
     }
 }
