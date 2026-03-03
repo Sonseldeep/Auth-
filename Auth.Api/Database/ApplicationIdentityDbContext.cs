@@ -8,7 +8,7 @@ namespace Auth.Api.Database;
 public sealed class ApplicationIdentityDbContext(DbContextOptions<ApplicationIdentityDbContext> options) 
     : IdentityDbContext(options)
 {
-    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
