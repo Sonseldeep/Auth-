@@ -39,14 +39,14 @@ public sealed class TokenProvider(IOptions<JwtAuthOptions> options)
             
         };
         var handler = new JsonWebTokenHandler();
-        var accessToken = handler.CreateToken(tokenDescriptor);
+        string accessToken = handler.CreateToken(tokenDescriptor);
         
         return accessToken;
     }
 
     private static  string GenerateRefreshToken()
     {
-        var randomBytes = RandomNumberGenerator.GetBytes(32);
+        byte[] randomBytes = RandomNumberGenerator.GetBytes(32);
         return Convert.ToBase64String(randomBytes);
     }
 }
