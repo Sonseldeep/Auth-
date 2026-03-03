@@ -1,23 +1,33 @@
 using Auth.Api.Database;
 using Auth.Api.DTOs.Auth;
 using Auth.Api.DTOs.Users;
+using Auth.Api.Models;
 using Auth.Api.Services;
+using Auth.Api.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Options;
 
 namespace Auth.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
+[AllowAnonymous]
 public sealed class AuthController(
     UserManager<IdentityUser> userManager,
     ApplicationIdentityDbContext identityDbContext,
     ApplicationDbContext applicationDbContext,
-    TokenProvider tokenProvider
+    TokenProvider tokenProvider,
+    IOptions<JwtAuthOptions> options
     ) : ControllerBase
 {
+    
+    private readonly JwtAuthOptions _jwtAuthOptions = options.Value;
+    
+    
     [HttpPost("register")]
     public async Task<ActionResult<AccessTokensDto>> Register(RegisterUserDto registerUserDto)
     {
@@ -54,15 +64,27 @@ public sealed class AuthController(
         
         await applicationDbContext.SaveChangesAsync();
         
+        var tokenRequest = new TokenRequest(identityUser.Id, identityUser.Email);
+        var accessTokens = tokenProvider.Create(tokenRequest);
+
+        var refreshToken = new RefreshToken
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = identityUser.Id,
+            Token = accessTokens.RefreshToken,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays)
+        };
+        identityDbContext.RefreshTokens.Add(refreshToken);
+        
+        await identityDbContext.SaveChangesAsync();
+        
         await transaction.CommitAsync();
         
-        var tokenRequest = new TokenRequest(identityUser.Id, identityUser.Email);
-        var accessToken = tokenProvider.Create(tokenRequest);
         return Ok(new 
         { 
             success = true,
             message = "User registered successfully",
-            data =  accessToken 
+            data =  accessTokens 
         });
 
     }
@@ -79,10 +101,50 @@ public sealed class AuthController(
         
         var tokenRequest = new TokenRequest(identityUser.Id, identityUser.Email!);
         var accessTokens = tokenProvider.Create(tokenRequest);
+        
+        var refreshToken = new RefreshToken
+        {
+            Id = Guid.CreateVersion7(),
+            UserId = identityUser.Id,
+            Token = accessTokens.RefreshToken,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays)
+        };
+        identityDbContext.RefreshTokens.Add(refreshToken);
+        
+        await identityDbContext.SaveChangesAsync();
+        
         return Ok(new 
         { 
             success = true,
             message = "User logged in successfully",
+            data =   accessTokens 
+        });
+    }
+
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AccessTokensDto>> Refresh([FromBody] RefreshTokenDto refreshTokenDto)
+    {
+        
+        var refreshToken = await identityDbContext.RefreshTokens
+            .Include(rt => rt.User)
+            .FirstOrDefaultAsync(rt => rt.Token == refreshTokenDto.RefreshToken);
+
+        if (refreshToken is null || refreshToken.ExpiresAtUtc < DateTime.UtcNow)
+        {
+            return Unauthorized();
+        }
+
+        var tokenRequest = new TokenRequest(refreshToken.User.Id, refreshToken.User.Email!);
+        var accessTokens = tokenProvider.Create(tokenRequest);
+        
+        refreshToken.Token = accessTokens.RefreshToken;
+        refreshToken.ExpiresAtUtc = DateTime.UtcNow.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays);
+
+        await identityDbContext.SaveChangesAsync();
+        return Ok( new 
+        { 
+            success = true,
+            message = "Token refreshed successfully",
             data =   accessTokens 
         });
     }
