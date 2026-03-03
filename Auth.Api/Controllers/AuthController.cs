@@ -65,7 +65,7 @@ public sealed class AuthController(
         await applicationDbContext.SaveChangesAsync();
         
         var tokenRequest = new TokenRequest(identityUser.Id, identityUser.Email);
-        var accessTokens = tokenProvider.Create(tokenRequest);
+        AccessTokensDto accessTokens = tokenProvider.Create(tokenRequest);
 
         var refreshToken = new RefreshToken
         {
@@ -80,17 +80,12 @@ public sealed class AuthController(
         
         await transaction.CommitAsync();
         
-        return Ok(new 
-        { 
-            success = true,
-            message = "User registered successfully",
-            data =  accessTokens 
-        });
+        return Ok(accessTokens);
 
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<AccessTokensDto>> Login(LoginUserDto loginUserDto)
+    public async Task<ActionResult<AccessTokensDto>> Login([FromBody] LoginUserDto loginUserDto)
     {
         var identityUser = await userManager.FindByEmailAsync(loginUserDto.Email);
         if (identityUser is null ||
@@ -100,7 +95,7 @@ public sealed class AuthController(
         }
         
         var tokenRequest = new TokenRequest(identityUser.Id, identityUser.Email!);
-        var accessTokens = tokenProvider.Create(tokenRequest);
+        AccessTokensDto accessTokens = tokenProvider.Create(tokenRequest);
         
         var refreshToken = new RefreshToken
         {
@@ -113,13 +108,10 @@ public sealed class AuthController(
         
         await identityDbContext.SaveChangesAsync();
         
-        return Ok(new 
-        { 
-            success = true,
-            message = "User logged in successfully",
-            data =   accessTokens 
-        });
+        return Ok(accessTokens);
     }
+    
+    
 
     [HttpPost("refresh")]
     public async Task<ActionResult<AccessTokensDto>> Refresh([FromBody] RefreshTokenDto refreshTokenDto)
@@ -128,18 +120,23 @@ public sealed class AuthController(
         var refreshToken = await identityDbContext.RefreshTokens
             .Include(rt => rt.User)
             .FirstOrDefaultAsync(rt => rt.Token == refreshTokenDto.RefreshToken);
-
-        if (refreshToken is null || refreshToken.ExpiresAtUtc < DateTime.UtcNow)
+    
+        if (refreshToken is null)
         {
-            return Unauthorized();
+            return Unauthorized("Invalid refresh token");
         }
-
+        
+        if (refreshToken.ExpiresAtUtc < DateTime.UtcNow)
+        {
+            return Unauthorized("Refresh token has expired");
+        }
+    
         var tokenRequest = new TokenRequest(refreshToken.User.Id, refreshToken.User.Email!);
         var accessTokens = tokenProvider.Create(tokenRequest);
         
         refreshToken.Token = accessTokens.RefreshToken;
         refreshToken.ExpiresAtUtc = DateTime.UtcNow.AddDays(_jwtAuthOptions.RefreshTokenExpirationDays);
-
+    
         await identityDbContext.SaveChangesAsync();
         return Ok( new 
         { 
