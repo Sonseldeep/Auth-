@@ -25,6 +25,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.MapScalarApiReference();
     await app.ApplyMigrationsAsync();
+    await app.SeedInitialDataAsync();
 }
 
 app.UseHttpsRedirection();

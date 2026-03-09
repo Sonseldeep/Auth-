@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Auth.Api.Database;
 using Auth.Api.DTOs;
 using Auth.Api.DTOs.Users;
+using Auth.Api.Models;
 using Auth.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Auth.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = Roles.Member)]
 [ApiController]
 [Route("api/users")]
 
