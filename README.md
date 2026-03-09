@@ -403,3 +403,65 @@ Defined in `compose.yaml` for docker-compose orchestration.
 
 ---
 
+## Troubleshooting: Why POST /api/auth/refresh returns 401 Unauthorized
+
+If you're able to register and login successfully but `POST /api/auth/refresh` returns `401 Unauthorized`, the most likely causes are:
+
+1. Configuration key mismatch (most common)
+   - The app binds JWT settings to `JwtAuthOptions` which expects `ExpirationInMinutes` and `RefreshTokenExpirationDays`.
+   - If your `appsettings.*.json` uses keys like `ExpireMinutes` or `RefreshTokenExpireDays`, the bound values will be default (0), causing generated refresh tokens to have an immediate expiry and the refresh endpoint to return 401.
+
+2. DTO/JSON shape mismatch
+   - The `RefreshTokenDto` expects a JSON body with property `RefreshToken` (case-insensitive).
+   - If client sends `token` or `refresh_token`, model binding will set `RefreshToken` to null and DB lookup will fail.
+
+3. Database visibility or transaction issues
+   - Refresh tokens are created in the identity DB (`identity` schema). If the DB row was not committed or a different connection/schema is used, the lookup will return null.
+
+4. Token encoding/whitespace problems
+   - Refresh tokens are Base64 strings. URL-encoding or trimming may change the token value when sent by the client.
+
+Quick reproduction steps (PowerShell):
+
+1. Run the API (development):
+
+```powershell
+Set-Location .\Auth.Api
+dotnet run --urls "https://localhost:3001"
+```
+
+2. Register a user:
+
+```powershell
+$body = @{ Email = 'tester@example.com'; Name = 'Tester'; Password = 'P@ssw0rd!'; ConfirmPassword = 'P@ssw0rd!' } | ConvertTo-Json
+Invoke-RestMethod -Uri 'https://localhost:3001/api/auth/register' -Method Post -Body $body -ContentType 'application/json'
+```
+
+3. Login and capture refresh token:
+
+```powershell
+$login = @{ Email = 'tester@example.com'; Password = 'P@ssw0rd!' } | ConvertTo-Json
+$res = Invoke-RestMethod -Uri 'https://localhost:3001/api/auth/login' -Method Post -Body $login -ContentType 'application/json'
+$refresh = $res.data.refreshToken
+```
+
+4. Call refresh (use the exact string returned by login):
+
+```powershell
+$body = @{ RefreshToken = $refresh } | ConvertTo-Json
+Invoke-RestMethod -Uri 'https://localhost:3001/api/auth/refresh' -Method Post -Body $body -ContentType 'application/json'
+```
+
+If the last step returns 401:
+
+- Check `appsettings.Development.json` (or production settings) and ensure the `Jwt` section contains `ExpirationInMinutes` and `RefreshTokenExpirationDays` with non-zero integers.
+- Verify the refresh token stored in the DB (identity.RefreshTokens table) matches the value you sent.
+- Add temporary logging in `AuthController.Refresh` to print the incoming DTO and DB lookup result.
+
+Suggested immediate fixes:
+
+- Fix config keys (already applied in this repo):
+  - `ExpireMinutes` -> `ExpirationInMinutes`
+  - `RefreshTokenExpireDays` -> `RefreshTokenExpirationDays`
+
+- Ensure client sends the refresh token under property `RefreshToken` (or update `RefreshTokenDto` to accept alternate names).

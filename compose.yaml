@@ -1,0 +1,7 @@
+﻿services:
+  auth.api:
+    image: auth.api
+    build:
+      context: .
+      dockerfile: Auth.Api/Dockerfile
+

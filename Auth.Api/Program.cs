@@ -10,6 +10,7 @@ builder.Services.AddOpenApi();
 
 
 builder.Services
+    .AddApplicationServices()
     .AddDatabaseServices(builder.Configuration)
     .AddIdentityServices()
     .AddJwtAuthentication(builder.Configuration);

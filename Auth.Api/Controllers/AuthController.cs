@@ -80,7 +80,7 @@ public sealed class AuthController(
         
         await transaction.CommitAsync();
         
-        return Ok(accessTokens);
+        return Ok(user.Id);
 
     }
 

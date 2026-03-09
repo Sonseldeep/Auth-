@@ -11,8 +11,7 @@ public static class DatabaseServiceExtensions
         this IServiceCollection services, 
         IConfiguration configuration)
     {
-        services.AddTransient<TokenProvider>();
-
+     
         var connectionString = configuration.GetConnectionString("Database");
 
         services.AddDbContext<ApplicationDbContext>(options =>
